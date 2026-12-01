@@ -9,3 +9,10 @@
 *.synctex.gz
 *.pdf
 .DS_Store
+!media9nf-doc.pdf
+media9nf.zip
+ctan-upload.md
+pdfcraft-issue-draft.md
+# old local media, replaced by media9nf-sample.mp4 / media9nf-poster.png
+sample.mp4
+poster.jpg

@@ -1,5 +1,7 @@
 # media9nf
 
+Version 0.1.0, 2026-12-01
+
 media9nf embeds video and audio in PDF files using the same commands as
 [media9](https://ctan.org/pkg/media9): `\includemedia`, `\addmediapath` and
 `\mediabutton`, but without Flash.
@@ -19,55 +21,49 @@ player.
   width=0.85\textwidth,
   activate=onclick,
   deactivate=pageinvisible
-]{\includegraphics{poster.jpg}}{sample.mp4}
+]{\includegraphics{media9nf-poster.png}}{media9nf-sample.mp4}
 ```
 
 Existing media9 documents should work after changing `\usepackage{media9}` to
-`\usepackage{media9nf}`. If a document still calls a Flash player, for example
-`\includemedia[addresource=video.mp4, flashvars={source=video.mp4}]{...}{VPlayer.swf}`,
-media9nf skips the `.swf` file, embeds `video.mp4` directly and prints a
-warning. `mediacommand` actions written for Flash ActionScript are not
-supported. A `\mediabutton` that uses one activates the annotation instead.
+`\usepackage{media9nf}`. Calls that name a Flash player (`VPlayer.swf` and
+similar) embed the media file the player would have loaded instead.
 
-Files ending in `.mp3`, `.wav`, `.ogg` and `.aac` are embedded as sound. Any
-other file is embedded as video. H.264 MP4 is the safest choice for video.
-
-### Package options
-
-`draft`, `final`, `attachfiles`, `bigfiles`, `activate`, `deactivate`,
-`windowed`, `transparent`, `passcontext`, `playbutton`, `noplaybutton`,
-`width`, `height`, `totalheight`, `keepaspectratio`, `scale`, plus the driver
-options `pdftex`, `luatex`, `xetex`, `dvips` and `dvipdfmx`.
-
-### `\includemedia` options
-
-The same as the package options, plus `label`, `addresource` and `flashvars`.
-
-### `\mediabutton` options
-
-`draft`, `final`, `mediacommand`, `jsaction`, `overbg`, `overfg`, `tooltip`.
-
-See the [media9 manual](https://ctan.org/pkg/media9) for what each option does.
+The manual, `media9nf-doc.pdf`, lists all options and explains the
+differences from media9.
 
 ## Requirements
 
 A LaTeX format from 2022-06-01 or later, and the `pdfbase` package, which
-comes with media9.
+comes with media9. Works with pdfLaTeX, LuaLaTeX, XeLaTeX, and LaTeX with
+dvipdfmx or with dvips and Ghostscript.
 
 ## Viewer support
 
 Playback depends on the viewer. RichMedia annotations are supported by Adobe
-Acrobat and Acrobat Reader, and by KDE Okular. Most browser PDF viewers, macOS
+Acrobat and Acrobat Reader, and by KDE Okular. Browser PDF viewers, macOS
 Preview and SumatraPDF show the poster image but do not play the media. Test
 your PDF in the viewer your audience will use.
 
-## Examples
+## Files
 
-- `video_playback.tex`: an article with an embedded MP4.
-- `beamer_video.tex`: a beamer slide with an embedded MP4.
+| File | Purpose |
+| --- | --- |
+| `media9nf.sty` | the package |
+| `media9nf-doc.tex`, `media9nf-doc.pdf` | the manual |
+| `media9nf-example-article.tex` | article with an embedded video |
+| `media9nf-example-beamer.tex` | beamer slide with an embedded video |
+| `media9nf-sample.mp4`, `media9nf-poster.png` | test clip and poster used by the manual and examples |
+| `build.sh` | builds the manual and the CTAN zip (not part of the CTAN upload) |
 
-Both use `sample.mp4` and `poster.jpg` from this repository. Compile them with
-`pdflatex`.
+## Installation
+
+Put `media9nf.sty` where TeX finds it, for example
+`TEXMFHOME/tex/latex/media9nf/`. In TeX Live and MiKTeX, once the package is on
+CTAN, install it with the package manager.
+
+## Bugs and source
+
+<https://github.com/gpena/media9nf>
 
 ## License
 
@@ -80,3 +76,6 @@ option) any later version. The latest version of this license is at
 
 This work has the LPPL maintenance status `maintained`. The Current Maintainer
 of this work is Gonçalo Pena.
+
+The sample clip and poster were generated with FFmpeg's `testsrc2` and `sine`
+test sources and are covered by the same license.

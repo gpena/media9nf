@@ -297,6 +297,8 @@
 \tl_new:N\l_mna_file_tl
 \tl_new:N\l_mna_base_tl
 \tl_new:N\l_mna_ext_tl
+\tl_new:N\l_mna_content_tl
+\tl_new:N\l_mna_settings_tl
 \int_new:N\g_mna_resizeflag_int
 
 \seq_new:N\g_mna_res_seq
@@ -746,7 +748,7 @@
       /Assets~<</Names~[\g_mna_assets_tl]>>
       /Configurations~[\pbs_pdflastobj:]
     }
-    \tl_set:Ne\l_tmpa_tl{\pbs_pdflastobj:}
+    \tl_set:Ne\l_mna_content_tl{\pbs_pdflastobj:}
 
     \bool_if:NT\g_mna_usrwindowed_bool{
       \exp_after:wN\__mna_parse_winsize:w\g_mna_winsize_tl\q_stop
@@ -783,7 +785,7 @@
       >>
       /Deactivation~<</Condition\g_mna_deact_tl>>
     }
-    \tl_set:Ne\l_tmpb_tl{\pbs_pdflastobj:}
+    \tl_set:Ne\l_mna_settings_tl{\pbs_pdflastobj:}
 
     \tl_if_empty:NF\g_mna_usrlabel_tl{
       \tl_gset_eq:NN\g_mna_label_tl\g_mna_usrlabel_tl
@@ -799,8 +801,8 @@
       /Contents~(media~embedded~by~media9nf:~#3)
       /NM~(\g_mna_label_tl)
       /AP~<</N~\pbs_pdflastxform:>>
-      /RichMediaSettings~\l_tmpb_tl
-      /RichMediaContent~\l_tmpa_tl
+      /RichMediaSettings~\l_mna_settings_tl
+      /RichMediaContent~\l_mna_content_tl
     }
     \tl_if_empty:NF\g_mna_usrlabel_tl{
       \__mna_keytoaux_now:nn{mna_ann@\g_mna_usrlabel_tl}{\pbs_pdflastann:}

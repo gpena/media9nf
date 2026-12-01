@@ -6,7 +6,7 @@ set -eu
 cd "$(dirname "$0")"
 PKG=media9nf
 FILES="$PKG.sty $PKG-doc.tex $PKG-example-article.tex $PKG-example-beamer.tex
-$PKG-sample.mp4 $PKG-poster.png README.md"
+$PKG-sample.mp4 $PKG-poster.png README.md CHANGELOG.md"
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

@@ -18,7 +18,7 @@
 % The Current Maintainer of this work is Gonçalo Pena.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \NeedsTeXFormat{LaTeX2e}[2022-06-01]
-\ProvidesExplPackage{media9nf}{2026/12/01}{0.1.0}
+\ProvidesExplPackage{media9nf}{2026/12/01}{0.1.1}
   {Flash-free media9-compatible RichMedia video and audio embedding}
 
 %-----------------------------------------------------------------------------
@@ -40,8 +40,6 @@
 \tl_gset:Nn\g_mna_pkgtransp_tl{false}
 \tl_new:N\g_mna_pkgctx_tl
 \tl_gset:Nn\g_mna_pkgctx_tl{false}
-\tl_new:N\g_mna_pkgpbtn_tl
-\tl_gset:Nn\g_mna_pkgpbtn_tl{none}
 
 \tl_new:N\g_mna_pkgwdarg_tl
 \tl_gset:Nn\g_mna_pkgwdarg_tl{0pt}
@@ -60,12 +58,26 @@
 \tl_new:N\g_mna_pkgwinpos_tl
 \tl_gset:Nn\g_mna_pkgwinpos_tl{cc}
 
-\cs_new_protected:Npn\__mna_parse_windowed:w#1@#2@#3\q_stop{
-  \tl_if_blank:nF{#1}{\tl_gset:Nn\g_mna_winsize_tl{#1}}
-  \tl_if_blank:nF{#2}{\tl_gset:Nn\g_mna_winpos_tl{#2}}
-}
+% `windowed=<size>@<pos>': split with a regex, because inside \includemedia
+% `@' is an active character and would not match a macro delimiter.
+\tl_new:N\l_mna_wintmp_tl
+\seq_new:N\l_mna_win_seq
+\regex_const:Nn\c_mna_windowed_regex{\A([^@]*)(?:@(.*))?\Z}
+\regex_const:Nn\c_mna_winsize_regex{\A([0-9.]+)x([0-9.]+)\Z}
+\cs_generate_variant:Nn\regex_extract_once:NnNT{NV}
+\cs_generate_variant:Nn\regex_extract_once:NnNTF{NV}
 \cs_new_protected:Nn\__mna_parse_windowed:N{
-  \exp_after:wN\__mna_parse_windowed:w#1@@\q_stop
+  \tl_set:Ne\l_mna_wintmp_tl{\tl_to_str:N#1}
+  \regex_extract_once:NVNT\c_mna_windowed_regex\l_mna_wintmp_tl\l_mna_win_seq{
+    \tl_set:Ne\l_mna_wintmp_tl{\seq_item:Nn\l_mna_win_seq{2}}
+    \tl_if_blank:VF\l_mna_wintmp_tl{
+      \tl_gset_eq:NN\g_mna_winsize_tl\l_mna_wintmp_tl
+    }
+    \tl_set:Ne\l_mna_wintmp_tl{\seq_item:Nn\l_mna_win_seq{3}}
+    \tl_if_blank:VF\l_mna_wintmp_tl{
+      \tl_gset_eq:NN\g_mna_winpos_tl\l_mna_wintmp_tl
+    }
+  }
 }
 
 \keys_define:nn{media9nf}{
@@ -91,11 +103,9 @@
   attachfiles .bool_gset:N = \g_mna_pkgattach_bool,
   attachfiles .default:n = {true},
 
-  noplaybutton .code:n = {\tl_gset:Nn\g_mna_pkgpbtn_tl{none}},
-  noplaybutton .default:n = {true},
-  playbutton .choices:nn = {fancy,plain,none}{
-    \tl_gset:Ne\g_mna_pkgpbtn_tl{\l_keys_choice_tl}
-  },
+  % accepted for media9 compatibility; no effect without a Flash player
+  noplaybutton .code:n = {},
+  playbutton .choices:nn = {fancy,plain,none}{},
   playbutton .default:n = {fancy},
 
   activate .choice:,
@@ -125,6 +135,8 @@
       \bool_gset_false:N\g_mna_pkgwindowed_bool
     }{
       \bool_gset_true:N\g_mna_pkgwindowed_bool
+      \tl_gset_eq:NN\g_mna_winsize_tl\g_mna_pkgwinsize_tl
+      \tl_gset_eq:NN\g_mna_winpos_tl\g_mna_pkgwinpos_tl
       \tl_set:Ne\l_tmpa_tl{#1}
       \tl_remove_all:Nn\l_tmpa_tl{~}
       \__mna_parse_windowed:N\l_tmpa_tl
@@ -282,7 +294,6 @@
 \tl_new:N\g_mna_deact_tl
 \tl_new:N\g_mna_transp_tl
 \tl_new:N\g_mna_ctx_tl
-\tl_new:N\g_mna_usrpbtn_tl
 \tl_new:N\g_mna_wdarg_tl
 \tl_new:N\g_mna_htarg_tl
 \tl_new:N\g_mna_ttarg_tl
@@ -295,7 +306,7 @@
 \tl_new:N\g_mna_fltht_tl
 \tl_new:N\g_mna_lastasset_tl
 \tl_new:N\l_mna_file_tl
-\tl_new:N\l_mna_base_tl
+\tl_new:N\l_mna_hash_tl
 \tl_new:N\l_mna_ext_tl
 \tl_new:N\l_mna_content_tl
 \tl_new:N\l_mna_settings_tl
@@ -303,17 +314,18 @@
 
 \seq_new:N\g_mna_res_seq
 
-\cs_new:Npn\__mna_parse_winsize:w#1x#2\q_stop{
-  \str_if_eq:nnTF{#1}{default}{
+% Floating window size: `<width>x<height>' in bp, anything else means default
+\cs_new_protected:Nn\__mna_set_winsize:{
+  \regex_extract_once:NVNTF\c_mna_winsize_regex\g_mna_winsize_tl\l_mna_win_seq{
+    \tl_gset:Ne\g_mna_fltwd_tl{\seq_item:Nn\l_mna_win_seq{2}}
+    \tl_gset:Ne\g_mna_fltht_tl{\seq_item:Nn\l_mna_win_seq{3}}
+  }{
     \tl_gset:Ne\g_mna_fltwd_tl{
       \fp_to_int:n{1.522*\dim_to_decimal_in_bp:n{\g_mna_wd_tl}}
     }
     \tl_gset:Ne\g_mna_fltht_tl{
       \fp_to_int:n{1.522*\dim_to_decimal_in_bp:n{\g_mna_tt_tl}}
     }
-  }{
-    \tl_gset:Nn\g_mna_fltwd_tl{#1}
-    \tl_gset:Nn\g_mna_fltht_tl{#2}
   }
 }
 
@@ -327,7 +339,6 @@
   \box_clear:N\l_mna_poster_box
   \bool_gset_eq:NN\g_mna_usrdraft_bool\g_mna_pkgdraft_bool
   \bool_gset_eq:NN\g_mna_usrattach_bool\g_mna_pkgattach_bool
-  \tl_gset_eq:NN\g_mna_usrpbtn_tl\g_mna_pkgpbtn_tl
   \seq_gclear:N\g_mna_res_seq
   \int_gset_eq:NN\g_mna_resizeflag_int\g_mna_pkgresizeflag_int
   \tl_gset_eq:NN\g_mna_wdarg_tl\g_mna_pkgwdarg_tl
@@ -363,15 +374,14 @@
 %-----------------------------------------------------------------------------
 % Asset embedding & poster scaling
 %-----------------------------------------------------------------------------
+\regex_const:Nn\c_mna_url_regex{\A(?i)(https?|ftp)://}
+\cs_generate_variant:Nn\regex_match:NnT{NV}
 \cs_new_protected:Nn\__mna_embedasset:n{
   \bool_set_false:N\l_mna_url_bool
   \tl_set:Ne\l_tmpa_tl{#1}
-  \regex_match:nVT{(^[Hh][Tt][Tt][Pp][Ss]?|^[Ff][Tt][Pp]):\/\/}\l_tmpa_tl{
+  \regex_match:NVT\c_mna_url_regex\l_tmpa_tl{
     \bool_set_true:N\l_mna_url_bool
   }
-  \filename@parse{#1}
-  \tl_set:Ne\l_mna_base_tl{\filename@base}
-  \tl_set:Ne\l_mna_ext_tl{\text_lowercase:n{\filename@ext}}
   \bool_if:NTF\l_mna_url_bool{
     \cs_if_exist:cF{mna_url_#1}{
       \pbs_pdfobj:nnn{}{dict}{/FS/URL/F(#1)}
@@ -388,16 +398,15 @@
     }{
       \msg_error:nnx{media9nf}{file~not~found}{#1}
     }
-    \cs_if_exist:cF{mna_emb_\file_mdfive_hash:n{\l_mna_file_tl}}{
+    \tl_set:Ne\l_mna_hash_tl{\file_mdfive_hash:n{\l_mna_file_tl}}
+    \cs_if_exist:cF{mna_emb_\l_mna_hash_tl}{
       \pbs_pdfobj:nnn{}{fstream}{{}{\l_mna_file_tl}}
-      \tl_gset:ce{mna_emb_\file_mdfive_hash:n{\l_mna_file_tl}}{
-        \pbs_pdflastobj:
-      }
+      \tl_gset:ce{mna_emb_\l_mna_hash_tl}{\pbs_pdflastobj:}
     }
     \cs_if_exist:cF{mna_spec_#1}{
       \pbs_pdfobj:nnn{}{dict}{
         /Type/Filespec/F~(#1)/UF~(#1)
-        /EF~<</F~\tl_use:c{mna_emb_\file_mdfive_hash:n{\l_mna_file_tl}}>>
+        /EF~<</F~\tl_use:c{mna_emb_\l_mna_hash_tl}>>
       }
       \tl_gset:ce{mna_spec_#1}{\pbs_pdflastobj:}
       \bool_if:NT\g_mna_usrattach_bool{
@@ -598,11 +607,8 @@
   attachfiles .bool_gset:N = \g_mna_usrattach_bool,
   attachfiles .default:n = {true},
 
-  noplaybutton .code:n = {\tl_gset:Nn\g_mna_usrpbtn_tl{none}},
-  noplaybutton .default:n = {true},
-  playbutton .choices:nn = {fancy,plain,none}{
-    \tl_gset:Ne\g_mna_usrpbtn_tl{\l_keys_choice_tl}
-  },
+  noplaybutton .code:n = {},
+  playbutton .choices:nn = {fancy,plain,none}{},
   playbutton .default:n = {fancy},
 
   transparent .choices:nn = {true,false}{
@@ -718,15 +724,9 @@
     }
     \__mna_uriend:
 
-    % Build FlashVars string for native H.264 player controls
+    % Older Okular versions find the asset through `source=' in FlashVars
     \tl_if_blank:VT\g_mna_flashvars_tl{
-      \tl_gset:Ne\g_mna_flashvars_tl{
-        source=\g_mna_mainassetname_tl
-        &skin=SkinOverAllNoFullNoCaption.swf
-        &skinAutoHide=false
-        &skinBackgroundColor=0x5F5F5F
-        &skinBackgroundAlpha=0.75
-      }
+      \tl_gset:Ne\g_mna_flashvars_tl{source=\g_mna_mainassetname_tl}
     }
 
     \pbs_pdfobj:nnn{}{dict}{
@@ -750,9 +750,7 @@
     }
     \tl_set:Ne\l_mna_content_tl{\pbs_pdflastobj:}
 
-    \bool_if:NT\g_mna_usrwindowed_bool{
-      \exp_after:wN\__mna_parse_winsize:w\g_mna_winsize_tl\q_stop
-    }
+    \bool_if:NT\g_mna_usrwindowed_bool{\__mna_set_winsize:}
     \pbs_pdfobj:nnn{}{dict}{
       /Activation~<<
         /Condition\g_mna_act_tl
@@ -837,6 +835,10 @@
   unknown .code:n = {}
 }
 
+% `<label>:<rest>' in mediacommand and jsaction values
+\regex_const:Nn\c_mna_btnlabel_regex{([^:]+):??.*}
+\regex_const:Nn\c_mna_btnrest_regex{[^:]+\:?}
+
 \keys_define:nn{media9nf/mbtn}{
   draft .code:n = {},
   final .code:n = {},
@@ -854,10 +856,10 @@
   },
   mediacommand .code:n = {
     \tl_set:Ne\l_tmpa_tl{#1}
-    \regex_replace_once:nnN{([^:]+):??.*}{\1}\l_tmpa_tl
+    \regex_replace_once:NnN\c_mna_btnlabel_regex{\1}\l_tmpa_tl
     \tl_trim_spaces:N\l_tmpa_tl
     \tl_set:Ne\l_tmpb_tl{#1}
-    \regex_replace_once:nnN{[^:]+\:?}{}\l_tmpb_tl
+    \regex_replace_once:NnN\c_mna_btnrest_regex{}\l_tmpb_tl
     \tl_trim_spaces:N\l_tmpb_tl
     \tl_if_blank:VF\l_tmpb_tl{
       \msg_warning:nnx{media9nf}{flash~cmd~unsupported}{#1}
@@ -887,10 +889,10 @@
   mediacommand .value_required:n = {true},
   jsaction .code:n = {
     \tl_set:Ne\l_tmpa_tl{#1}
-    \regex_replace_once:nnN{([^:]+):??.*}{\1}\l_tmpa_tl
+    \regex_replace_once:NnN\c_mna_btnlabel_regex{\1}\l_tmpa_tl
     \tl_trim_spaces:N\l_tmpa_tl
     \tl_set:Ne\l_tmpb_tl{#1}
-    \regex_replace_once:nnN{[^:]+\:?}{}\l_tmpb_tl
+    \regex_replace_once:NnN\c_mna_btnrest_regex{}\l_tmpb_tl
     \tl_trim_spaces:N\l_tmpb_tl
     \pbs_pdfobj:nnn{}{dict}{
       /S/JavaScript/JS~(try{\l_tmpb_tl}catch(e){console.println(e);})

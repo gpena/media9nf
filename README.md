@@ -1,6 +1,6 @@
 # media9nf
 
-Version 0.1.0, 2026-12-01
+Version 0.1.1, 2026-12-01
 
 media9nf embeds video and audio in PDF files using the same commands as
 [media9](https://ctan.org/pkg/media9): `\includemedia`, `\addmediapath` and
@@ -40,7 +40,8 @@ dvipdfmx or with dvips and Ghostscript.
 ## Viewer support
 
 Playback depends on the viewer. RichMedia annotations are supported by Adobe
-Acrobat and Acrobat Reader, and by KDE Okular. Browser PDF viewers, macOS
+Acrobat and Acrobat Reader, and by KDE Okular. Okular plays video but not
+audio (`.mp3`, `.wav`, `.ogg`, `.aac`). Browser PDF viewers, macOS
 Preview and SumatraPDF show the poster image but do not play the media. Test
 your PDF in the viewer your audience will use.
 
@@ -49,6 +50,7 @@ your PDF in the viewer your audience will use.
 | File | Purpose |
 | --- | --- |
 | `media9nf.sty` | the package |
+| `CHANGELOG.md` | changes in each version |
 | `media9nf-doc.tex`, `media9nf-doc.pdf` | the manual |
 | `media9nf-example-article.tex` | article with an embedded video |
 | `media9nf-example-beamer.tex` | beamer slide with an embedded video |

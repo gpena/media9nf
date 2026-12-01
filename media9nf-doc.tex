@@ -25,7 +25,7 @@
 \title{The \pkg{media9nf} package\\[4pt]
   \large Video and audio in PDF with the \pkg{media9} interface, without Flash}
 \author{Gonçalo Pena\\\url{https://github.com/gpena/media9nf}}
-\date{Version 0.1.0, 2026/12/01}
+\date{Version 0.1.1, 2026/12/01}
 
 \begin{document}
 \maketitle
@@ -214,10 +214,13 @@ and slideshows are not supported.
 \section{Viewer support}
 \label{sec:viewers}
 
-Playback depends on the PDF viewer. RichMedia video and sound annotations are
-supported by Adobe Acrobat and Acrobat Reader and by KDE Okular. Browser PDF
-viewers, macOS Preview and SumatraPDF show the poster but do not play the media.
-Test your PDF in the viewer your readers will use.
+Playback depends on the PDF viewer. RichMedia annotations are supported by
+Adobe Acrobat and Acrobat Reader and by KDE Okular. Okular plays video but not
+sound: it ignores annotations whose instance type is \texttt{Sound}, which is
+what \pkg{media9nf} writes for \texttt{.mp3}, \texttt{.wav}, \texttt{.ogg} and
+\texttt{.aac} files. Browser PDF viewers, macOS Preview and SumatraPDF show the
+poster but do not play the media. Test your PDF in the viewer your readers will
+use.
 
 \section{License}
 

@@ -1,0 +1,31 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{media9nf}
+
+\title{Embedded MP4 Video in PDF (via \texttt{media9nf})}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+  \includemedia[
+    width=0.9\textwidth,
+    activate=onclick,
+    deactivate=pageinvisible
+  ]{\includegraphics{poster.jpg}}{sample.mp4}
+\end{center}
+
+\vspace{1em}
+\noindent\textbf{Notes:}
+\begin{itemize}
+  \item \texttt{sample.mp4} (H.264/AAC) is embedded directly inside this PDF using \texttt{media9nf} (Flash-free RichMedia via \texttt{pdfbase}).
+  \item Click the video poster to activate playback.
+  \item Native playback controls depend on the viewer's RichMedia handler (e.g., \textbf{Adobe Acrobat Reader} on Windows with \texttt{HonorControls=1}, or \textbf{KDE Okular}).
+\end{itemize}
+
+\end{document}

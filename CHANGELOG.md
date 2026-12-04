@@ -3,6 +3,30 @@
 All notable changes to media9nf are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-04
+
+### Added
+
+- Option `audioasvideo`, for the package and for `\includemedia`. It writes
+  audio files as RichMedia `Video` instead of `Sound`, so that Okular plays
+  them. Okular ignores `Sound` instances. Off by default; how Adobe viewers
+  handle it is untested.
+- Embedded media files now carry `/Type /EmbeddedFile`, their MIME type as
+  `/Subtype` (for example `video/mp4` or `audio/mpeg`) and their size in
+  `/Params`.
+
+### Changed
+
+- With pdfLaTeX, media in formats that are already compressed (MP4, M4V, MOV,
+  WebM, 3GP, MP3, M4A, AAC, Ogg) is stored without Flate compression. In the
+  test document this made compilation about 9% faster and the PDF 0.7% larger.
+  LuaTeX fixes the compression level when the PDF file is opened, and the
+  other drivers compress every stream, so they compress the media as before.
+- Requires LaTeX 2023-11-01 or later. The package already used `e`-type key
+  properties from l3kernel 2023-10-10, so the 2022-06-01 minimum stated before
+  was too low. The deprecated `x`-type calls (`\msg_error:nnx`,
+  `\iow_shipout_x:Nx` and others) are replaced by their `e`-type forms.
+
 ## [0.1.1] - 2026-12-01
 
 ### Fixed
@@ -51,5 +75,6 @@ First release.
   `pdfbase` overwrote the scratch variables that held the RichMediaContent and
   RichMediaSettings references before the annotation was written.
 
+[0.2.0]: https://github.com/gpena/media9nf/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/gpena/media9nf/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/gpena/media9nf/releases/tag/v0.1.0

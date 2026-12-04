@@ -25,7 +25,7 @@
 \title{The \pkg{media9nf} package\\[4pt]
   \large Video and audio in PDF with the \pkg{media9} interface, without Flash}
 \author{Gonçalo Pena\\\url{https://github.com/gpena/media9nf}}
-\date{Version 0.1.1, 2026/12/01}
+\date{Version 0.2.0, 2026/12/04}
 
 \begin{document}
 \maketitle
@@ -75,7 +75,7 @@ It was produced by
 
 \section{Requirements and drivers}
 
-\pkg{media9nf} needs a \LaTeX{} format from 2022-06-01 or later and the
+\pkg{media9nf} needs a \LaTeX{} format from 2023-11-01 or later and the
 \pkg{pdfbase} package, which is distributed with \pkg{media9}. It works with
 \begin{itemize}
   \item pdf\LaTeX{} and Lua\LaTeX;
@@ -91,6 +91,12 @@ Option \opt{bigfiles} is on by default, so large media files do not exhaust
 \TeX's memory. Turn it off with \opt{bigfiles=false} only if you have a reason
 to.
 
+Each embedded file gets its MIME type (e.g.\ \texttt{video/mp4}) and size. With
+pdf\LaTeX, files in formats that are already compressed (MP4, MOV, WebM, MP3,
+AAC, Ogg and similar) are stored without Flate compression, which saves
+compile time and makes almost no difference to the file size. The other
+engines and drivers compress them as usual.
+
 \section{Commands}
 
 \subsection{\cs{includemedia}}
@@ -103,7 +109,7 @@ to.
 \cs{includegraphics}. It sets the size of the annotation and is shown until the
 media is activated. \texttt{<media file>} is the file to embed. Files ending in
 \texttt{.mp3}, \texttt{.wav}, \texttt{.ogg} and \texttt{.aac} are embedded as
-sound and everything else as video. H.264/AAC in an MP4 container plays in the
+sound (unless \opt{audioasvideo} is set) and everything else as video. H.264/AAC in an MP4 container plays in the
 most viewers.
 
 A URL (\texttt{http://}, \texttt{https://}, \ldots) can be given instead of a
@@ -159,6 +165,9 @@ apply to every \cs{includemedia} in the document. \opt{label},
     nothing is embedded.
   \item[\opt{attachfiles}] Also attach the media files to the PDF, so readers
     can save them from the attachments panel.
+  \item[\opt{audioasvideo}] Embed audio files as video, so that Okular plays
+    them (see section~\ref{sec:viewers}). Off by default. Not tested in Adobe
+    viewers.
   \item[\opt{label=}] Name the annotation so that \cs{mediabutton} can refer to
     it.
   \item[\opt{addresource=}] Embed an additional file. May be repeated.
@@ -218,7 +227,9 @@ Playback depends on the PDF viewer. RichMedia annotations are supported by
 Adobe Acrobat and Acrobat Reader and by KDE Okular. Okular plays video but not
 sound: it ignores annotations whose instance type is \texttt{Sound}, which is
 what \pkg{media9nf} writes for \texttt{.mp3}, \texttt{.wav}, \texttt{.ogg} and
-\texttt{.aac} files. Browser PDF viewers, macOS Preview and SumatraPDF show the
+\texttt{.aac} files. Option \opt{audioasvideo} writes audio as \texttt{Video}
+instead, which Okular plays; how Adobe viewers handle that is untested. Browser
+PDF viewers, macOS Preview and SumatraPDF show the
 poster but do not play the media. Test your PDF in the viewer your readers will
 use.
 

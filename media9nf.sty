@@ -17,8 +17,8 @@
 % This work has the LPPL maintenance status `maintained'.
 % The Current Maintainer of this work is Gonçalo Pena.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\NeedsTeXFormat{LaTeX2e}[2022-06-01]
-\ProvidesExplPackage{media9nf}{2026/12/01}{0.1.1}
+\NeedsTeXFormat{LaTeX2e}[2023-11-01]
+\ProvidesExplPackage{media9nf}{2026/12/04}{0.2.0}
   {Flash-free media9-compatible RichMedia video and audio embedding}
 
 %-----------------------------------------------------------------------------
@@ -30,6 +30,7 @@
 \bool_set_true:N\g_mna_pkgiso_bool
 \bool_new:N\g_mna_pkgwindowed_bool
 \bool_new:N\g_mna_bigfiles_bool
+\bool_new:N\g_mna_pkgaudiovideo_bool
 \bool_set_true:N\g_mna_bigfiles_bool
 
 \tl_new:N\g_mna_pkgact_tl
@@ -102,6 +103,9 @@
 
   attachfiles .bool_gset:N = \g_mna_pkgattach_bool,
   attachfiles .default:n = {true},
+
+  audioasvideo .bool_gset:N = \g_mna_pkgaudiovideo_bool,
+  audioasvideo .default:n = {true},
 
   % accepted for media9 compatibility; no effect without a Flash player
   noplaybutton .code:n = {},
@@ -179,7 +183,7 @@
   scale .value_required:n = {true},
 
   unknown .code:n = {
-    \msg_error:nnx{media9nf}{unknown~pkg~option}{\l_keys_key_tl}
+    \msg_error:nne{media9nf}{unknown~pkg~option}{\l_keys_key_tl}
   }
 }
 
@@ -258,7 +262,7 @@
   }
 }
 \cs_new_nopar:Nn\__mna_keytoaux_shipout:nn{
-  \iow_shipout_x:Nx\@mainaux{\token_to_str:N\mna@newkey{#1}{#2}}
+  \iow_shipout_e:Ne\@mainaux{\token_to_str:N\mna@newkey{#1}{#2}}
   \tl_if_exist:cF{#1}{
     \cs_if_exist:NF\g_mna_rerunwarned_tl{
       \tl_new:N\g_mna_rerunwarned_tl
@@ -281,6 +285,7 @@
 \bool_new:N\g_mna_usrattach_bool
 \bool_new:N\g_mna_usriso_bool
 \bool_new:N\g_mna_usrwindowed_bool
+\bool_new:N\g_mna_usraudiovideo_bool
 \bool_new:N\l_mna_url_bool
 
 \tl_new:N\g_mna_label_tl
@@ -339,6 +344,7 @@
   \box_clear:N\l_mna_poster_box
   \bool_gset_eq:NN\g_mna_usrdraft_bool\g_mna_pkgdraft_bool
   \bool_gset_eq:NN\g_mna_usrattach_bool\g_mna_pkgattach_bool
+  \bool_gset_eq:NN\g_mna_usraudiovideo_bool\g_mna_pkgaudiovideo_bool
   \seq_gclear:N\g_mna_res_seq
   \int_gset_eq:NN\g_mna_resizeflag_int\g_mna_pkgresizeflag_int
   \tl_gset_eq:NN\g_mna_wdarg_tl\g_mna_pkgwdarg_tl
@@ -374,6 +380,42 @@
 %-----------------------------------------------------------------------------
 % Asset embedding & poster scaling
 %-----------------------------------------------------------------------------
+% MIME type of an embedded file as a /Subtype entry, from its extension
+\cs_new:Nn\__mna_mime:n{
+  \str_case:nn{#1}{
+    {mp4}{/Subtype/video\c_hash_str 2Fmp4}
+    {m4v}{/Subtype/video\c_hash_str 2Fx-m4v}
+    {mov}{/Subtype/video\c_hash_str 2Fquicktime}
+    {webm}{/Subtype/video\c_hash_str 2Fwebm}
+    {ogv}{/Subtype/video\c_hash_str 2Fogg}
+    {3gp}{/Subtype/video\c_hash_str 2F3gpp}
+    {3g2}{/Subtype/video\c_hash_str 2F3gpp2}
+    {mp3}{/Subtype/audio\c_hash_str 2Fmpeg}
+    {m4a}{/Subtype/audio\c_hash_str 2Fmp4}
+    {aac}{/Subtype/audio\c_hash_str 2Faac}
+    {ogg}{/Subtype/audio\c_hash_str 2Fogg}
+    {oga}{/Subtype/audio\c_hash_str 2Fogg}
+    {wav}{/Subtype/audio\c_hash_str 2Fwav}
+  }
+}
+\cs_generate_variant:Nn\__mna_mime:n{V}
+
+% Embed \l_mna_file_tl as a stream with attributes #1. With pdfTeX, formats
+% that are already compressed are stored as they are: Flate would cost time
+% and save almost nothing. LuaTeX fixes the compression level when the PDF
+% file is opened, and the other drivers compress every stream, so there the
+% media is compressed as usual.
+\clist_const:Nn\c_mna_packed_clist{mp4,m4v,mov,webm,ogv,3gp,3g2,mp3,m4a,aac,ogg,oga}
+\cs_new_protected:Nn\__mna_embedfile:n{
+  \group_begin:
+  \sys_if_engine_pdftex:T{
+    \clist_if_in:NVT\c_mna_packed_clist\l_mna_ext_tl{\pdfcompresslevel=0\scan_stop:}
+  }
+  \pbs_pdfobj:nnn{}{fstream}{{#1}{\l_mna_file_tl}}
+  \group_end:
+}
+\cs_generate_variant:Nn\__mna_embedfile:n{e}
+
 \regex_const:Nn\c_mna_url_regex{\A(?i)(https?|ftp)://}
 \cs_generate_variant:Nn\regex_match:NnT{NV}
 \cs_new_protected:Nn\__mna_embedasset:n{
@@ -396,11 +438,17 @@
     \file_if_exist:nTF{#1}{
       \file_get_full_name:nN{#1}\l_mna_file_tl
     }{
-      \msg_error:nnx{media9nf}{file~not~found}{#1}
+      \msg_error:nne{media9nf}{file~not~found}{#1}
     }
     \tl_set:Ne\l_mna_hash_tl{\file_mdfive_hash:n{\l_mna_file_tl}}
     \cs_if_exist:cF{mna_emb_\l_mna_hash_tl}{
-      \pbs_pdfobj:nnn{}{fstream}{{}{\l_mna_file_tl}}
+      \filename@parse{#1}
+      \tl_set:Ne\l_mna_ext_tl{\text_lowercase:n{\filename@ext}}
+      \__mna_embedfile:e{
+        /Type/EmbeddedFile
+        \__mna_mime:V\l_mna_ext_tl
+        /Params~<</Size~\file_size:n{\l_mna_file_tl}>>
+      }
       \tl_gset:ce{mna_emb_\l_mna_hash_tl}{\pbs_pdflastobj:}
     }
     \cs_if_exist:cF{mna_spec_#1}{
@@ -521,16 +569,21 @@
   }
 }
 
-% Determine RichMediaInstance /Subtype from file extension
+% Determine RichMediaInstance /Subtype from file extension. With
+% `audioasvideo', audio is written as Video too: Okular plays only Video
+% instances.
 \cs_new_protected:Nn\__mna_detect_subtype:n{
   \filename@parse{#1}
   \tl_set:Ne\l_mna_ext_tl{\text_lowercase:n{\filename@ext}}
-  \str_case_e:nnF{\l_mna_ext_tl}{
-    {mp3}{\tl_gset:Nn\g_mna_mainsubtype_tl{Sound}}
-    {wav}{\tl_gset:Nn\g_mna_mainsubtype_tl{Sound}}
-    {ogg}{\tl_gset:Nn\g_mna_mainsubtype_tl{Sound}}
-    {aac}{\tl_gset:Nn\g_mna_mainsubtype_tl{Sound}}
-  }{\tl_gset:Nn\g_mna_mainsubtype_tl{Video}}
+  \tl_gset:Nn\g_mna_mainsubtype_tl{Video}
+  \bool_if:NF\g_mna_usraudiovideo_bool{
+    \str_case_e:nn{\l_mna_ext_tl}{
+      {mp3}{\tl_gset:Nn\g_mna_mainsubtype_tl{Sound}}
+      {wav}{\tl_gset:Nn\g_mna_mainsubtype_tl{Sound}}
+      {ogg}{\tl_gset:Nn\g_mna_mainsubtype_tl{Sound}}
+      {aac}{\tl_gset:Nn\g_mna_mainsubtype_tl{Sound}}
+    }
+  }
 }
 
 %-----------------------------------------------------------------------------
@@ -541,7 +594,7 @@
     \tl_gset:Ne\g_mna_usrlabel_tl{#1}
     \tl_gtrim_spaces:N\g_mna_usrlabel_tl
     \cs_if_exist:cTF{mna_rm@#1}{
-      \msg_warning:nnx{media9nf}{same~label}{#1}
+      \msg_warning:nne{media9nf}{same~label}{#1}
     }{
       \tl_new:c{mna_rm@#1}
     }
@@ -607,6 +660,9 @@
   attachfiles .bool_gset:N = \g_mna_usrattach_bool,
   attachfiles .default:n = {true},
 
+  audioasvideo .bool_gset:N = \g_mna_usraudiovideo_bool,
+  audioasvideo .default:n = {true},
+
   noplaybutton .code:n = {},
   playbutton .choices:nn = {fancy,plain,none}{},
   playbutton .default:n = {fancy},
@@ -633,7 +689,7 @@
   },
 
   unknown .code:n = {
-    \msg_error:nnx{media9nf}{unknown~option}{\l_keys_key_tl}
+    \msg_error:nne{media9nf}{unknown~option}{\l_keys_key_tl}
   }
 }
 
@@ -701,9 +757,9 @@
         }
       }
       \tl_if_empty:NTF\l_tmpb_tl{
-        \msg_error:nnx{media9nf}{flash~missing~resource}{#3}
+        \msg_error:nne{media9nf}{flash~missing~resource}{#3}
       }{
-        \msg_warning:nnxx{media9nf}{flash~ignored}{#3}{\l_tmpb_tl}
+        \msg_warning:nnee{media9nf}{flash~ignored}{#3}{\l_tmpb_tl}
         \tl_gset_eq:NN\g_mna_mainassetname_tl\l_tmpb_tl
       }
     }{
@@ -862,7 +918,7 @@
     \regex_replace_once:NnN\c_mna_btnrest_regex{}\l_tmpb_tl
     \tl_trim_spaces:N\l_tmpb_tl
     \tl_if_blank:VF\l_tmpb_tl{
-      \msg_warning:nnx{media9nf}{flash~cmd~unsupported}{#1}
+      \msg_warning:nne{media9nf}{flash~cmd~unsupported}{#1}
     }
     \bool_lazy_and:nnTF{
       \tl_if_exist_p:c{mna_ann@\l_tmpa_tl}
@@ -883,7 +939,7 @@
         \tl_gput_right:Ne\g_mna_btnactions_tl{~\pbs_pdflastobj:}
       }
     }{
-      \msg_warning:nnx{media9nf}{undefined~reference}{\l_tmpa_tl}
+      \msg_warning:nne{media9nf}{undefined~reference}{\l_tmpa_tl}
     }
   },
   mediacommand .value_required:n = {true},
@@ -901,7 +957,7 @@
   },
   jsaction .value_required:n = {true},
   unknown .code:n = {
-    \msg_error:nnx{media9nf}{unknown~option}{\l_keys_key_tl}
+    \msg_error:nne{media9nf}{unknown~option}{\l_keys_key_tl}
   }
 }
 

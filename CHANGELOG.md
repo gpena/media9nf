@@ -3,6 +3,19 @@
 All notable changes to media9nf are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] - 2026-12-05
+
+### Security
+
+- File names, `label`, `flashvars`, `tooltip` and `jsaction` code were written
+  into PDF strings without escaping. A `)` in any of them ended the string, so
+  a crafted value could add keys to the annotation, including JavaScript
+  actions, and an unbalanced parenthesis produced a broken PDF. `\`, `(` and
+  `)` are now escaped.
+- `label` accepts only letters, digits, `_`, `.`, `@` and `-`. Labels are also
+  written to the `.aux` file and into JavaScript strings. Any other label
+  raises an error and is ignored.
+
 ## [0.2.0] - 2026-12-04
 
 ### Added
@@ -75,6 +88,7 @@ First release.
   `pdfbase` overwrote the scratch variables that held the RichMediaContent and
   RichMediaSettings references before the annotation was written.
 
+[0.2.1]: https://github.com/gpena/media9nf/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/gpena/media9nf/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/gpena/media9nf/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/gpena/media9nf/releases/tag/v0.1.0

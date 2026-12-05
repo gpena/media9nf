@@ -18,7 +18,7 @@
 % The Current Maintainer of this work is Gonçalo Pena.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \NeedsTeXFormat{LaTeX2e}[2023-11-01]
-\ProvidesExplPackage{media9nf}{2026/12/04}{0.2.0}
+\ProvidesExplPackage{media9nf}{2026/12/05}{0.2.1}
   {Flash-free media9-compatible RichMedia video and audio embedding}
 
 %-----------------------------------------------------------------------------
@@ -216,6 +216,10 @@
 \msg_set:nnn{media9nf}{same~label}{
   Line~\msg_line_number: :~Label~`#1'~multiply~defined.
 }
+\msg_set:nnnn{media9nf}{bad~label}{
+  Line~\msg_line_number: :~Invalid~label~`#1'.
+}{Labels~may~contain~only~letters,~digits,~`_',~`.',~`@'~and~`-'.~
+  The~label~is~ignored.}
 \msg_set:nnn{media9nf}{undefined~reference}{
   Line~\msg_line_number: :~Media~reference~`#1'~not~defined.
 }
@@ -377,6 +381,20 @@
 \group_end:
 \cs_set_eq:NN\__mna_uriend:\group_end:
 
+% #1 as the contents of a PDF string `(...)': `\', `(' and `)' are escaped,
+% so that file names, labels and other user input cannot end the string
+\cs_new:Npn\__mna_pdfstr:n#1{\str_map_function:nN{#1}\__mna_pdfchar:N}
+\cs_generate_variant:Nn\__mna_pdfstr:n{V}
+\cs_new:Npn\__mna_pdfchar:N#1{
+  \str_case:nnF{#1}{
+    {(}{\c_backslash_str(}
+    {)}{\c_backslash_str)}
+    {\c_backslash_str}{\c_backslash_str\c_backslash_str}
+  }{#1}
+}
+\regex_const:Nn\c_mna_label_regex{\A[A-Za-z0-9_.@\-]+\Z}
+\cs_generate_variant:Nn\regex_match:NnTF{NV}
+
 %-----------------------------------------------------------------------------
 % Asset embedding & poster scaling
 %-----------------------------------------------------------------------------
@@ -426,11 +444,11 @@
   }
   \bool_if:NTF\l_mna_url_bool{
     \cs_if_exist:cF{mna_url_#1}{
-      \pbs_pdfobj:nnn{}{dict}{/FS/URL/F(#1)}
+      \pbs_pdfobj:nnn{}{dict}{/FS/URL/F(\__mna_pdfstr:n{#1})}
       \tl_gset:ce{mna_url_#1}{\pbs_pdflastobj:}
     }
     \cs_if_exist:cF{mna_asset_\int_use:N\g_mna_rmcnt_int _#1}{
-      \tl_gput_right:Ne\g_mna_assets_tl{~(#1)~\tl_use:c{mna_url_#1}}
+      \tl_gput_right:Ne\g_mna_assets_tl{~(\__mna_pdfstr:n{#1})~\tl_use:c{mna_url_#1}}
       \tl_new:c{mna_asset_\int_use:N\g_mna_rmcnt_int _#1}
     }
     \tl_gset:Ne\g_mna_lastasset_tl{\tl_use:c{mna_url_#1}}
@@ -453,7 +471,7 @@
     }
     \cs_if_exist:cF{mna_spec_#1}{
       \pbs_pdfobj:nnn{}{dict}{
-        /Type/Filespec/F~(#1)/UF~(#1)
+        /Type/Filespec/F~(\__mna_pdfstr:n{#1})/UF~(\__mna_pdfstr:n{#1})
         /EF~<</F~\tl_use:c{mna_emb_\l_mna_hash_tl}>>
       }
       \tl_gset:ce{mna_spec_#1}{\pbs_pdflastobj:}
@@ -467,7 +485,7 @@
       }
     }
     \cs_if_exist:cF{mna_asset_\int_use:N\g_mna_rmcnt_int _#1}{
-      \tl_gput_right:Ne\g_mna_assets_tl{~(#1)~\tl_use:c{mna_spec_#1}}
+      \tl_gput_right:Ne\g_mna_assets_tl{~(\__mna_pdfstr:n{#1})~\tl_use:c{mna_spec_#1}}
       \tl_new:c{mna_asset_\int_use:N\g_mna_rmcnt_int _#1}
     }
     \tl_gset:Ne\g_mna_lastasset_tl{\tl_use:c{mna_spec_#1}}
@@ -593,10 +611,16 @@
   label .code:n = {
     \tl_gset:Ne\g_mna_usrlabel_tl{#1}
     \tl_gtrim_spaces:N\g_mna_usrlabel_tl
-    \cs_if_exist:cTF{mna_rm@#1}{
-      \msg_warning:nne{media9nf}{same~label}{#1}
+    % The label ends up in the .aux file and in JavaScript strings
+    \regex_match:NVTF\c_mna_label_regex\g_mna_usrlabel_tl{
+      \cs_if_exist:cTF{mna_rm@#1}{
+        \msg_warning:nne{media9nf}{same~label}{#1}
+      }{
+        \tl_new:c{mna_rm@#1}
+      }
     }{
-      \tl_new:c{mna_rm@#1}
+      \msg_error:nne{media9nf}{bad~label}{\tl_to_str:n{#1}}
+      \tl_gclear:N\g_mna_usrlabel_tl
     }
   },
   label .value_required:n = {true},
@@ -791,7 +815,7 @@
       /Asset~\g_mna_mainasset_tl
       /Params~<<
         /Binding\str_if_eq:VnTF\g_mna_transp_tl{true}{/Foreground}{/Background}
-        /FlashVars~(\g_mna_flashvars_tl)
+        /FlashVars~(\__mna_pdfstr:V\g_mna_flashvars_tl)
       >>
     }
     \pbs_pdfobj:nnn{}{dict}{
@@ -852,8 +876,8 @@
       /Subtype/RichMedia
       /F~4
       /BS~<</W~0/S/S>>
-      /Contents~(media~embedded~by~media9nf:~#3)
-      /NM~(\g_mna_label_tl)
+      /Contents~(media~embedded~by~media9nf:~\__mna_pdfstr:n{#3})
+      /NM~(\__mna_pdfstr:V\g_mna_label_tl)
       /AP~<</N~\pbs_pdflastxform:>>
       /RichMediaSettings~\l_mna_settings_tl
       /RichMediaContent~\l_mna_content_tl
@@ -951,7 +975,7 @@
     \regex_replace_once:NnN\c_mna_btnrest_regex{}\l_tmpb_tl
     \tl_trim_spaces:N\l_tmpb_tl
     \pbs_pdfobj:nnn{}{dict}{
-      /S/JavaScript/JS~(try{\l_tmpb_tl}catch(e){console.println(e);})
+      /S/JavaScript/JS~(try{\__mna_pdfstr:V\l_tmpb_tl}catch(e){console.println(e);})
     }
     \tl_gput_right:Ne\g_mna_btnactions_tl{~\pbs_pdflastobj:}
   },
@@ -984,7 +1008,7 @@
     \pbs_pdfannot:nnnn{\width}{\height}{\depth}{
       /Subtype/Widget
       /T~(mbtn@\int_use:N\g_mna_mbtncnt_int)
-      \tl_if_empty:NF\g_mna_tooltip_tl{/TU~(\g_mna_tooltip_tl)}
+      \tl_if_empty:NF\g_mna_tooltip_tl{/TU~(\__mna_pdfstr:V\g_mna_tooltip_tl)}
       /FT/Btn/Ff~65536
       \tl_if_empty:NTF\g_mna_downbtn_tl{/H/I}{/H/P}
       /AP~<<

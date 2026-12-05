@@ -25,7 +25,7 @@
 \title{The \pkg{media9nf} package\\[4pt]
   \large Video and audio in PDF with the \pkg{media9} interface, without Flash}
 \author{Gonçalo Pena\\\url{https://github.com/gpena/media9nf}}
-\date{Version 0.2.0, 2026/12/04}
+\date{Version 0.2.1, 2026/12/05}
 
 \begin{document}
 \maketitle
@@ -169,7 +169,8 @@ apply to every \cs{includemedia} in the document. \opt{label},
     them (see section~\ref{sec:viewers}). Off by default. Not tested in Adobe
     viewers.
   \item[\opt{label=}] Name the annotation so that \cs{mediabutton} can refer to
-    it.
+    it. Labels may contain letters, digits, \texttt{\_}, \texttt{.},
+    \texttt{@} and \texttt{-}.
   \item[\opt{addresource=}] Embed an additional file. May be repeated.
   \item[\opt{flashvars=}] Passed unchanged to the viewer's player. Usually not
     needed.

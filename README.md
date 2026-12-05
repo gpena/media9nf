@@ -1,6 +1,6 @@
 # media9nf
 
-Version 0.2.0, 2026-12-04
+Version 0.2.1, 2026-12-05
 
 media9nf embeds video and audio in PDF files using the same commands as
 [media9](https://ctan.org/pkg/media9): `\includemedia`, `\addmediapath` and

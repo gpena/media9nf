@@ -60,9 +60,11 @@ your PDF in the viewer your audience will use.
 
 ## Installation
 
-Put `media9nf.sty` where TeX finds it, for example
-`TEXMFHOME/tex/latex/media9nf/`. In TeX Live and MiKTeX, once the package is on
-CTAN, install it with the package manager.
+media9nf is on CTAN: <https://ctan.org/pkg/media9nf>. In TeX Live and MiKTeX,
+install it with the package manager (`tlmgr install media9nf` in TeX Live).
+
+To install by hand, put `media9nf.sty` where TeX finds it, for example
+`TEXMFHOME/tex/latex/media9nf/`.
 
 ## Bugs and source
 

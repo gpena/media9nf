@@ -66,6 +66,13 @@ install it with the package manager (`tlmgr install media9nf` in TeX Live).
 To install by hand, put `media9nf.sty` where TeX finds it, for example
 `TEXMFHOME/tex/latex/media9nf/`.
 
+## Security
+
+`\includemedia` adds no JavaScript or document actions; only `\mediabutton`
+uses JavaScript. Media given as a URL is fetched by the viewer when it is
+activated. File names, labels and other option values are escaped before they
+go into the PDF. See the Security section of the manual.
+
 ## Bugs and source
 
 <https://github.com/gpena/media9nf>

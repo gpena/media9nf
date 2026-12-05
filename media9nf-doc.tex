@@ -234,6 +234,21 @@ PDF viewers, macOS Preview and SumatraPDF show the
 poster but do not play the media. Test your PDF in the viewer your readers will
 use.
 
+\section{Security}
+
+\cs{includemedia} adds no JavaScript and no document actions. The PDF holds
+the media file and a RichMedia annotation that starts playback when it is
+clicked (or as set by \opt{activate}). If the media argument is a URL, the
+viewer fetches it from that address when the media is activated.
+
+\cs{mediabutton} works through JavaScript: each button runs a short script,
+and \opt{jsaction} adds the code you give it unchanged.
+
+File names, labels, \opt{flashvars}, \opt{tooltip} and \opt{jsaction} code
+are escaped before they are written into the PDF, so a value cannot add PDF
+objects or actions of its own. Labels are restricted to the characters listed
+under \opt{label}.
+
 \section{License}
 
 Copyright \copyright{} 2026 Gonçalo Pena.
